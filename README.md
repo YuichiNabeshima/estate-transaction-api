@@ -1,98 +1,72 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# 不動産取引価格を検索するAPI
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+## 概要
+不動産取引価格を検索するAPIです。
+JSONデータを元に、条件に一致する取引価格（円 / ㎡）を返却します。
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## ■ API仕様
+### エンドポイント
 
-## Description
+`GET: http://localhost:3000/api/v1/townPlanning/estateTransaction/bar`
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+### クエリパラメーター
 
-## Project setup
+例）`GET: http://localhost:3000/api/v1/townPlanning/estateTransaction/bar?prefCode=13&year=2015&type=1`
 
-```bash
-$ pnpm install
+| Name            | Description                         | Validation                              | Required |
+|-----------------|-------------------------------------|------------------------------------------|----------|
+| year            | 年度<br>指定可能年度: 2009–2021年   | 2015年から2018年の値であること           | True     |
+| prefCode  | 都道府県（関東のみ）                | 関東のみのコードであること               | True     |
+| type            | 1：住宅地<br>2：商業地              | 1 ~ 2 の値であること                     | True     |
+
+### レスポンス
+レスポンス形式の指定がなかったため、価格のみを返却する `{ value: number }` としています。
+
+### レスポンス例
+```json
+{
+  "value": 324740
+}
 ```
 
-## Compile and run the project
-
-```bash
-# development
-$ pnpm run start
-
-# watch mode
-$ pnpm run start:dev
-
-# production mode
-$ pnpm run start:prod
+## ディレクトリ構成
+```
+.
+└── src/
+    └── assets/estate_transaction.json
+    └── modules/
+        └── town-planning/
+            └── estate-transaction/
+                ├── constant/ # 定数定義
+                ├── controller/
+                ├── dto/ # controllerで仕様するDTO
+                ├── usecase/
+                ├── repository/
+                ├── infrastructure/
+                ├── type/ # 型定義
+                └── estate-transaction.module.ts
 ```
 
-## Run tests
+## 備考
 
-```bash
-# unit tests
-$ pnpm run test
+本課題では NestJS のベストプラクティスに従い、
+`modules` 配下に `town-planning/estate-transaction` を配置しています。
 
-# e2e tests
-$ pnpm run test:e2e
+クエリパラメータのバリデーションは NestJS の推奨に従い、DTO クラスで行っています。
+今回は必須チェックや数値の範囲チェックなど汎用的な入力バリデーションが中心であったため、
+ビジネスロジック層である UseCase 層にはバリデーションを記載していません。
+一方で、データの存在チェックなどドメイン固有のバリデーションについては、
+UseCase 層で行う想定としています。
 
-# test coverage
-$ pnpm run test:cov
-```
+本仕様では、正常なクエリパラメータが渡された場合はデータが必ず存在する前提とし、
+万が一データが存在しない場合は UseCase 層でエラーを投げる実装としています。
 
-## Deployment
+テストについては以下の方針で実装しています。
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+- Controller のテスト  
+  - UseCase をモック化し、返却値が正しいこと
+  - Controller に渡されたパラメータが UseCase に適切に渡されていることを検証
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ pnpm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+- UseCase のテスト  
+  - Repository をモック化し、正常系の返却値を検証
+  - データが存在しない場合のエラーケースを検証
